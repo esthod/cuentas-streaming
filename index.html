@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Cuentas Streaming</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --netflix: #e50914;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --bad-bg: #fee2e2;
+      --bad-text: #991b1b;
+      --wa: #16a34a;
+      --wa-hover: #15803d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 60px;
+    }
+    header {
+      background: #111827;
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header p {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.05s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #374151; color: #fff; }
+    .btn-secondary:hover { background: #4b5563; }
+    .btn-light { background: #f3f4f6; color: var(--text); border: 1px solid var(--border); }
+    .btn-light:hover { background: #e5e7eb; }
+    .btn-wa { background: var(--wa); color: #fff; }
+    .btn-wa:hover { background: var(--wa-hover); }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 6px; }
+
+    main {
+      max-width: 1200px;
+      margin: 18px auto;
+      padding: 0 14px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .stat-card:hover {
+      border-color: #9ca3af;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .stat-card.stat-active {
+      border-color: #111827;
+      box-shadow: 0 0 0 2px rgba(17,24,39,0.12);
+    }
+    .quick-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .btn-status-pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn-status-pill:hover { background: #f3f4f6; }
+    .btn-status-pill.pill-bad.active {
+      background: #dc2626;
+      color: #fff;
+      border-color: #dc2626;
+    }
+    .btn-status-pill.pill-today.active {
+      background: #b91c1c;
+      color: #fff;
+      border-color: #b91c1c;
+    }
+    .btn-status-pill.pill-warn.active {
+      background: #d97706;
+      color: #fff;
+      border-color: #d97706;
+    }
+    .btn-status-pill.pill-ok.active {
+      background: #16a34a;
+      color: #fff;
+      border-color: #16a34a;
+    }
+    .btn-status-pill.pill-all.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+    .btn-status-pill .pill-count {
+      background: rgba(0,0,0,0.08);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+    }
+    .btn-status-pill.active .pill-count {
+      background: rgba(255,255,255,0.25);
+    }
+    .stat-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .stat-value { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+    .stat-ok { color: var(--ok-text); }
+    .stat-warn { color: var(--warn-text); }
+    .stat-bad { color: var(--bad-text); }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      background: #f3f4f6;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .chip.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+    .chip.netflix-chip.active {
+      background: var(--netflix);
+      border-color: var(--netflix);
+      color: #fff;
+    }
+    .chip .count {
+      background: rgba(0,0,0,0.08);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+    }
+    .chip.active .count {
+      background: rgba(255,255,255,0.25);
+    }
+
+    .filters-bar {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1fr 1.1fr;
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .filters-bar { grid-template-columns: 1fr; }
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+    }
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      vertical-align: top;
+    }
+    th {
+      background: #f9fafb;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f9fafb; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-bad { background: var(--bad-bg); color: var(--bad-text); }
+    .badge-plat { background: #e0e7ff; color: #3730a3; }
+    .badge-netflix { background: #fee2e2; color: #b91c1c; }
+    .badge-disney { background: #dbeafe; color: #1d4ed8; }
+    .badge-youtube { background: #fce7f3; color: #be185d; }
+    .badge-sheet { background: #f3f4f6; color: #4b5563; font-weight: 600; }
+
+    .email-cell {
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .subtext {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .actions-cell {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    /* Cards for mobile */
+    .cards-view { display: none; gap: 12px; flex-direction: column; }
+    @media (max-width: 820px) {
+      .table-wrap { display: none; }
+      .cards-view { display: flex; }
+    }
+    .account-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+    }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17,24,39,0.55);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal h2 { font-size: 1.15rem; margin-bottom: 14px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 4px;
+    }
+    .section-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      grid-column: 1 / -1;
+    }
+    .section-box h3 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .quick-days {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: none;
+      z-index: 100;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    }
+    .empty {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>📺 Control de Cuentas Streaming</h1>
+        <p>Base de datos cargada desde tu Excel (Tabla de Cuentas + RENOVACIONES NET 28K)</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" onclick="syncFromCloud()">Sincronizar Nube</button>
+        <button class="btn btn-primary" onclick="openModal()">+ Nueva Cuenta</button>
+        <button class="btn btn-secondary" onclick="exportCSV()">Exportar Excel (CSV)</button>
+        <button class="btn btn-secondary" onclick="exportJSON()">Respaldo JSON</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Importar JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" id="stats"></section>
+
+    <section class="panel">
+      <div class="chips-row" id="platformChips"></div>
+      <div class="quick-status-bar" id="quickStatusBar"></div>
+      <div class="filters-bar">
+        <input type="text" id="searchInput" placeholder="Buscar correo, cliente, proveedor o nota..." oninput="render()" />
+        <select id="sheetFilter" onchange="render()">
+          <option value="TODAS">Todas las hojas (2)</option>
+          <option value="Tabla de Cuentas">Tabla de Cuentas</option>
+          <option value="RENOVACIONES NET 28K">RENOVACIONES NET 28K</option>
+        </select>
+        <select id="statusFilter" onchange="render()">
+          <option value="TODOS">Todos los estados</option>
+          <option value="VENCIDA">Vencidas (ya vencieron)</option>
+          <option value="HOY">Vencen HOY</option>
+          <option value="POR_VENCER">Por vencer (1 a 5 días)</option>
+          <option value="AL_DIA">Al día (&gt; 5 días)</option>
+        </select>
+        <select id="sortOrder" onchange="render()">
+          <option value="URGENCIA">Ordenar: Menor tiempo (Vencidas → Hoy → Próximas)</option>
+          <option value="CLI_ASC">Ordenar: Vencimiento cliente (más próximo)</option>
+          <option value="PROV_ASC">Ordenar: Vencimiento proveedor (más próximo)</option>
+          <option value="AZ">Ordenar: Correo (A - Z)</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Plataforma / Hoja</th>
+            <th>Correo / Cuenta</th>
+            <th>Proveedor (+30 días)</th>
+            <th>Cliente (+30 días)</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="cards-view" id="cardsView"></div>
+  </main>
+
+  <!-- Modal Agregar / Editar -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2 id="modalTitle">Nueva Cuenta</h2>
+      <form id="accountForm" onsubmit="saveAccount(event)">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <div>
+            <label>Plataforma *</label>
+            <input type="text" id="fPlataforma" list="platList" placeholder="Ej: Netflix, Disney+, Max..." required />
+            <datalist id="platList">
+              <option value="Netflix"></option>
+              <option value="Disney+"></option>
+              <option value="Max"></option>
+              <option value="YouTube"></option>
+              <option value="Prime Video"></option>
+              <option value="Spotify"></option>
+              <option value="Crunchyroll"></option>
+              <option value="Paramount+"></option>
+            </datalist>
+          </div>
+          <div>
+            <label>Hoja / Categoría</label>
+            <select id="fHoja">
+              <option value="Tabla de Cuentas">Tabla de Cuentas</option>
+              <option value="RENOVACIONES NET 28K">RENOVACIONES NET 28K</option>
+            </select>
+          </div>
+          <div class="full">
+            <label>Correo / Usuario de la cuenta *</label>
+            <input type="text" id="fCorreo" placeholder="correo@ejemplo.com" required />
+          </div>
+
+          <div class="section-box">
+            <h3>Proveedor (Dura 30 días reales)</h3>
+            <div class="form-grid">
+              <div class="full">
+                <label>Nombre del proveedor</label>
+                <input type="text" id="fProveedor" placeholder="Ej: NET 28K, PAU DISNEY" />
+              </div>
+              <div>
+                <label>Fecha en que te la vendió</label>
+                <input type="date" id="fProvCompra" onchange="autoCalcVence('prov')" />
+              </div>
+              <div>
+                <label>Vence con proveedor (editable)</label>
+                <input type="date" id="fProvVence" />
+              </div>
+            </div>
+            <div class="quick-days">
+              <button type="button" class="btn btn-light btn-sm" onclick="addDaysToField('fProvVence', 1)">+1 día</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="addDaysToField('fProvVence', 5)">+5 días (garantía)</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="addDaysToField('fProvVence', 30)">+30 días</button>
+            </div>
+          </div>
+
+          <div class="section-box">
+            <h3>Cliente (Dura 30 días reales)</h3>
+            <div class="form-grid">
+              <div>
+                <label>Cliente</label>
+                <input type="text" id="fCliente" placeholder="Ej: MIA, SERGIO, B Y W" />
+              </div>
+              <div>
+                <label>WhatsApp (opcional)</label>
+                <input type="tel" id="fWhatsapp" placeholder="Ej: 3001234567" />
+              </div>
+              <div>
+                <label>Fecha en que la vendiste</label>
+                <input type="date" id="fCliCompra" onchange="autoCalcVence('cli')" />
+              </div>
+              <div>
+                <label>Vence para el cliente (editable)</label>
+                <input type="date" id="fCliVence" />
+              </div>
+            </div>
+            <div class="quick-days">
+              <button type="button" class="btn btn-light btn-sm" onclick="addDaysToField('fCliVence', 1)">+1 día</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="addDaysToField('fCliVence', 5)">+5 días (garantía)</button>
+              <button type="button" class="btn btn-light btn-sm" onclick="addDaysToField('fCliVence', 30)">+30 días</button>
+            </div>
+          </div>
+
+          <div class="full">
+            <label>Anotaciones / Garantías</label>
+            <textarea id="fNotas" rows="2" placeholder="Perfil, PIN, observaciones o notas de garantía..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Cuenta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'cuentas_streaming_db_v2';
+    const INITIAL_DATA = [
+  {
+    "id": "acc_1",
+    "hoja": "Tabla de Cuentas",
+    "plataforma": "Netflix",
+    "correo": "hsbrendel18@outlook.fr",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-16",
+    "provVence": "2027-01-15",
+    "cliente": "NETFLIX",
+    "whatsapp": "",
+    "cliCompra": "2026-12-11",
+    "cliVence": "2027-01-10",
+    "notas": ""
+  },
+  {
+    "id": "acc_2",
+    "hoja": "Tabla de Cuentas",
+    "plataforma": "Netflix",
+    "correo": "federicoferrari23890@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-16",
+    "provVence": "2027-01-15",
+    "cliente": "NETFLIX",
+    "whatsapp": "",
+    "cliCompra": "2026-12-11",
+    "cliVence": "2027-01-10",
+    "notas": "federicoferrari23890"
+  },
+  {
+    "id": "acc_3",
+    "hoja": "Tabla de Cuentas",
+    "plataforma": "Netflix",
+    "correo": "sergiobelfastsaturno460951@outlook.ph",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-16",
+    "provVence": "2027-01-15",
+    "cliente": "NETFLIX",
+    "whatsapp": "",
+    "cliCompra": "2026-12-11",
+    "cliVence": "2027-01-10",
+    "notas": "sergiobelfastsaturno460951"
+  },
+  {
+    "id": "acc_4",
+    "hoja": "Tabla de Cuentas",
+    "plataforma": "Netflix",
+    "correo": "jvedith21+masth@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-16",
+    "provVence": "2027-01-15",
+    "cliente": "NETFLIX",
+    "whatsapp": "",
+    "cliCompra": "2026-12-11",
+    "cliVence": "2027-01-10",
+    "notas": ""
+  },
+  {
+    "id": "acc_5",
+    "hoja": "Tabla de Cuentas",
+    "plataforma": "Netflix",
+    "correo": "walvarez564738@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-16",
+    "provVence": "2027-01-15",
+    "cliente": "NETFLIX",
+    "whatsapp": "",
+    "cliCompra": "2026-12-15",
+    "cliVence": "2027-01-14",
+    "notas": "walvarez564738"
+  },
+  {
+    "id": "acc_6",
+    "hoja": "Tabla de Cuentas",
+    "plataforma": "Netflix",
+    "correo": "jvingrid21@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-01",
+    "provVence": "2026-12-31",
+    "cliente": "NETFLIX",
+    "whatsapp": "",
+    "cliCompra": "2026-11-30",
+    "cliVence": "2026-12-30",
+    "notas": "jvingrid21"
+  },
+  {
+    "id": "acc_7",
+    "hoja": "Tabla de Cuentas",
+    "plataforma": "Netflix",
+    "correo": "iiheiner8+n82j4g@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-30",
+    "provVence": "2026-12-30",
+    "cliente": "NETFLIX",
+    "whatsapp": "",
+    "cliCompra": "2026-11-25",
+    "cliVence": "2026-12-25",
+    "notas": "jokarola14"
+  },
+  {
+    "id": "acc_8",
+    "hoja": "Tabla de Cuentas",
+    "plataforma": "Netflix",
+    "correo": "mariapuebloroble817236@outlook.lv",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-16",
+    "provVence": "2027-01-15",
+    "cliente": "NETFLIX",
+    "whatsapp": "",
+    "cliCompra": "2026-12-11",
+    "cliVence": "2027-01-10",
+    "notas": "mariapuebloroble817236"
+  },
+  {
+    "id": "acc_9",
+    "hoja": "Tabla de Cuentas",
+    "plataforma": "Disney+",
+    "correo": "ayuda@paustream.com",
+    "proveedor": "PAU DISNEY",
+    "provCompra": "2026-12-15",
+    "provVence": "2027-01-14",
+    "cliente": "SERGIO",
+    "whatsapp": "",
+    "cliCompra": "2026-11-23",
+    "cliVence": "2026-12-23",
+    "notas": ""
+  },
+  {
+    "id": "acc_10",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "ixfischer23@outlook.pt",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-25",
+    "provVence": "2026-12-25",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-29",
+    "cliVence": "2026-12-29",
+    "notas": ""
+  },
+  {
+    "id": "acc_11",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "cefrc3a4nze4@outlook.pt",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-26",
+    "provVence": "2026-12-26",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-29",
+    "cliVence": "2026-12-29",
+    "notas": ""
+  },
+  {
+    "id": "acc_12",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "dasantiago0@outlook.at",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-26",
+    "provVence": "2026-12-26",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-10",
+    "cliVence": "2027-01-09",
+    "notas": ""
+  },
+  {
+    "id": "acc_13",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "apsiman15@outlook.de",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-30",
+    "provVence": "2026-12-30",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-02",
+    "cliVence": "2027-01-01",
+    "notas": ""
+  },
+  {
+    "id": "acc_14",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "pablorosales04600@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-30",
+    "provVence": "2026-12-30",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-05",
+    "cliVence": "2027-01-04",
+    "notas": ""
+  },
+  {
+    "id": "acc_15",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "narino9201301@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-30",
+    "provVence": "2026-12-30",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-05",
+    "cliVence": "2027-01-04",
+    "notas": ""
+  },
+  {
+    "id": "acc_16",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "espriska18@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-30",
+    "provVence": "2026-12-30",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "",
+    "cliVence": "",
+    "notas": ""
+  },
+  {
+    "id": "acc_17",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "dwhes22+n1y5kk3b@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-30",
+    "provVence": "2026-12-30",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-01",
+    "cliVence": "2026-12-31",
+    "notas": ""
+  },
+  {
+    "id": "acc_18",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "florencia218475@outlook.it",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-04",
+    "provVence": "2027-01-03",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-08",
+    "cliVence": "2027-01-07",
+    "notas": ""
+  },
+  {
+    "id": "acc_19",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "fmiguelnair260831@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-04",
+    "provVence": "2027-01-03",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-21",
+    "cliVence": "2026-12-21",
+    "notas": ""
+  },
+  {
+    "id": "acc_20",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "eandrespereira366528@outlook.es",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-25",
+    "provVence": "2026-12-25",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-21",
+    "cliVence": "2026-12-21",
+    "notas": ""
+  },
+  {
+    "id": "acc_21",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "axjacobo23+b1jk3g@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-04",
+    "provVence": "2027-01-03",
+    "cliente": "SERGIO",
+    "whatsapp": "",
+    "cliCompra": "2026-12-09",
+    "cliVence": "2027-01-08",
+    "notas": ""
+  },
+  {
+    "id": "acc_22",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "xliamdiaz820444@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-08",
+    "provVence": "2027-01-07",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-17",
+    "cliVence": "2027-01-16",
+    "notas": ""
+  },
+  {
+    "id": "acc_23",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "eleuteriobalderas923793@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-08",
+    "provVence": "2027-01-07",
+    "cliente": "B y w",
+    "whatsapp": "",
+    "cliCompra": "2026-12-14",
+    "cliVence": "2027-01-13",
+    "notas": ""
+  },
+  {
+    "id": "acc_24",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "valeriodelgado626650@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-08",
+    "provVence": "2027-01-07",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-22",
+    "cliVence": "2026-12-22",
+    "notas": ""
+  },
+  {
+    "id": "acc_25",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "hwhanna22@outlook.be",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-08",
+    "provVence": "2027-01-07",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-29",
+    "cliVence": "2026-12-29",
+    "notas": ""
+  },
+  {
+    "id": "acc_26",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "jdanielyoon383862@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-13",
+    "provVence": "2027-01-12",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-01",
+    "cliVence": "2026-12-31",
+    "notas": ""
+  },
+  {
+    "id": "acc_27",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "gthermann19@outlook.de",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-23",
+    "provVence": "2026-12-23",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-03",
+    "cliVence": "2027-01-02",
+    "notas": ""
+  },
+  {
+    "id": "acc_28",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "bostork14@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-23",
+    "provVence": "2026-12-23",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-03",
+    "cliVence": "2027-01-02",
+    "notas": ""
+  },
+  {
+    "id": "acc_29",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "elpeger11@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-03",
+    "provVence": "2027-01-02",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-14",
+    "cliVence": "2027-01-13",
+    "notas": ""
+  },
+  {
+    "id": "acc_30",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "eqkloster16@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-03",
+    "provVence": "2027-01-02",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-11",
+    "cliVence": "2027-01-10",
+    "notas": ""
+  },
+  {
+    "id": "acc_31",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "aybastian24@outlook.kr",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-03",
+    "provVence": "2027-01-02",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-07",
+    "cliVence": "2027-01-06",
+    "notas": ""
+  },
+  {
+    "id": "acc_32",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "qlucasvolkov110388@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-03",
+    "provVence": "2027-01-02",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-12",
+    "cliVence": "2027-01-11",
+    "notas": ""
+  },
+  {
+    "id": "acc_33",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "yandresortiz605380@outlook.es",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-13",
+    "provVence": "2027-01-12",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-24",
+    "cliVence": "2026-12-24",
+    "notas": ""
+  },
+  {
+    "id": "acc_34",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "jbbarrada1@outlook.it",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-27",
+    "provVence": "2026-12-27",
+    "cliente": "CLIENTE COMPLE",
+    "whatsapp": "",
+    "cliCompra": "2026-11-26",
+    "cliVence": "2026-12-26",
+    "notas": ""
+  },
+  {
+    "id": "acc_35",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "pokas384932qap+fasnasme@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-27",
+    "provVence": "2026-12-27",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-04",
+    "cliVence": "2027-01-03",
+    "notas": ""
+  },
+  {
+    "id": "acc_36",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "fmtarnosky12@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-27",
+    "provVence": "2026-12-27",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-07",
+    "cliVence": "2027-01-06",
+    "notas": ""
+  },
+  {
+    "id": "acc_37",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "isoojinflores168952@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-14",
+    "provVence": "2027-01-13",
+    "cliente": "SERGIO",
+    "whatsapp": "",
+    "cliCompra": "2026-11-22",
+    "cliVence": "2026-12-22",
+    "notas": ""
+  },
+  {
+    "id": "acc_38",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "bogota954295@outlook.com.tr",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-14",
+    "provVence": "2027-01-13",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-28",
+    "cliVence": "2026-12-28",
+    "notas": ""
+  },
+  {
+    "id": "acc_39",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "kvalencia32759@outlook.com e63825e2@ GABON",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-04",
+    "provVence": "2027-01-03",
+    "cliente": "B  Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-01",
+    "cliVence": "2026-12-31",
+    "notas": ""
+  },
+  {
+    "id": "acc_40",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "ppalacios86207@outlook.com q19335h7q  BOSNIA",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-04",
+    "provVence": "2027-01-03",
+    "cliente": "B  Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-01",
+    "cliVence": "2026-12-31",
+    "notas": ""
+  },
+  {
+    "id": "acc_41",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "odilongodinez877261@hotmail.com f7x2y9f3@ SOMALIA",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-04",
+    "provVence": "2027-01-03",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-08",
+    "cliVence": "2027-01-07",
+    "notas": ""
+  },
+  {
+    "id": "acc_42",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "gmateowang559393@outlook.es",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-04",
+    "provVence": "2027-01-03",
+    "cliente": "",
+    "whatsapp": "",
+    "cliCompra": "2026-12-08",
+    "cliVence": "2027-01-07",
+    "notas": ""
+  },
+  {
+    "id": "acc_43",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "qmiguelito317714@outlook.es",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-23",
+    "provVence": "2026-12-23",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-23",
+    "cliVence": "2026-12-23",
+    "notas": ""
+  },
+  {
+    "id": "acc_44",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "dlopez739215@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-23",
+    "provVence": "2026-12-23",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-28",
+    "cliVence": "2026-12-28",
+    "notas": ""
+  },
+  {
+    "id": "acc_45",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "charutoiyer691216@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-23",
+    "provVence": "2026-12-23",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-11-27",
+    "cliVence": "2026-12-27",
+    "notas": ""
+  },
+  {
+    "id": "acc_46",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "bibrander8@outlook.sk m83456g6m",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-26",
+    "provVence": "2026-12-26",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-26",
+    "cliVence": "2026-12-26",
+    "notas": ""
+  },
+  {
+    "id": "acc_47",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "schiermonnikoog9201301@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-26",
+    "provVence": "2026-12-26",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-23",
+    "cliVence": "2026-12-23",
+    "notas": ""
+  },
+  {
+    "id": "acc_48",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "ghperk7@outlook.es h00434f5h",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-26",
+    "provVence": "2026-12-26",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-02",
+    "cliVence": "2027-01-01",
+    "notas": ""
+  },
+  {
+    "id": "acc_49",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "iiingenthron8@outlook.kr",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-27",
+    "provVence": "2026-12-27",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "",
+    "cliVence": "",
+    "notas": ""
+  },
+  {
+    "id": "acc_50",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "raghaju+casjemn@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-27",
+    "provVence": "2026-12-27",
+    "cliente": "sergio",
+    "whatsapp": "",
+    "cliCompra": "2026-12-04",
+    "cliVence": "2027-01-03",
+    "notas": ""
+  },
+  {
+    "id": "acc_51",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "bxhuber23@outlook.pt",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-05",
+    "provVence": "2027-01-04",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-08",
+    "cliVence": "2027-01-07",
+    "notas": ""
+  },
+  {
+    "id": "acc_52",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "brnatalie17@outlook.kr",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-05",
+    "provVence": "2027-01-04",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-06",
+    "cliVence": "2027-01-05",
+    "notas": ""
+  },
+  {
+    "id": "acc_53",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "jydettler24@outlook.it",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-07",
+    "provVence": "2027-01-06",
+    "cliente": "STREAMINGKS",
+    "whatsapp": "",
+    "cliCompra": "2026-12-04",
+    "cliVence": "2027-01-03",
+    "notas": ""
+  },
+  {
+    "id": "acc_54",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "fjchristina9@outlook.de",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-07",
+    "provVence": "2027-01-06",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-09",
+    "cliVence": "2027-01-08",
+    "notas": ""
+  },
+  {
+    "id": "acc_55",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "vjuanyoon875455@outlook.com d22436j9d NIGER",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-07",
+    "provVence": "2027-01-06",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-10",
+    "cliVence": "2027-01-09",
+    "notas": ""
+  },
+  {
+    "id": "acc_56",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "calipark862914@hotmail.com s532107h7s SAMOA",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-07",
+    "provVence": "2027-01-06",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-11",
+    "cliVence": "2027-01-10",
+    "notas": ""
+  },
+  {
+    "id": "acc_57",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "mweirahman158332@hotmail.com u47418f5u GUINEA",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-07",
+    "provVence": "2027-01-06",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-11",
+    "cliVence": "2027-01-10",
+    "notas": ""
+  },
+  {
+    "id": "acc_58",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "hylisa24@outlook.sg",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-07",
+    "provVence": "2027-01-06",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-15",
+    "cliVence": "2027-01-14",
+    "notas": ""
+  },
+  {
+    "id": "acc_59",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "agcarola6+j62gbh5@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-07",
+    "provVence": "2027-01-06",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-19",
+    "cliVence": "2026-12-19",
+    "notas": ""
+  },
+  {
+    "id": "acc_60",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "giovanniverdi80463@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-11",
+    "provVence": "2027-01-10",
+    "cliente": "B y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-13",
+    "cliVence": "2027-01-12",
+    "notas": ""
+  },
+  {
+    "id": "acc_61",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "gkdetlef10@outlook.pt",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-14",
+    "provVence": "2027-01-13",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-11-29",
+    "cliVence": "2026-12-29",
+    "notas": ""
+  },
+  {
+    "id": "acc_62",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "dvbenedikt21@outlook.it",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-14",
+    "provVence": "2027-01-13",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-19",
+    "cliVence": "2026-12-19",
+    "notas": ""
+  },
+  {
+    "id": "acc_63",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "YouTube",
+    "correo": "acbrewer2@outlook.it",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-16",
+    "provVence": "2027-01-15",
+    "cliente": "Cli you",
+    "whatsapp": "",
+    "cliCompra": "2026-11-21",
+    "cliVence": "2026-12-21",
+    "notas": ""
+  },
+  {
+    "id": "acc_64",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "federicadubois13200@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-19",
+    "provVence": "2026-12-19",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-04",
+    "cliVence": "2027-01-03",
+    "notas": ""
+  },
+  {
+    "id": "acc_65",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "dbresch1@outlook.pt",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-19",
+    "provVence": "2026-12-19",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-04",
+    "cliVence": "2027-01-03",
+    "notas": ""
+  },
+  {
+    "id": "acc_66",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "xsalazar755630@outlook.it",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-19",
+    "provVence": "2026-12-19",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-11-22",
+    "cliVence": "2026-12-22",
+    "notas": ""
+  },
+  {
+    "id": "acc_67",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "ralexito962588@outlook.es",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-19",
+    "provVence": "2026-12-19",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-28",
+    "cliVence": "2026-12-28",
+    "notas": ""
+  },
+  {
+    "id": "acc_68",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "gyschifelbain24@outlook.it",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-14",
+    "provVence": "2027-01-13",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-11-20",
+    "cliVence": "2026-12-20",
+    "notas": ""
+  },
+  {
+    "id": "acc_69",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "mponce17530@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-14",
+    "provVence": "2027-01-13",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-12",
+    "cliVence": "2027-01-11",
+    "notas": ""
+  },
+  {
+    "id": "acc_70",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "YouTube",
+    "correo": "asakurasharma697122@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-16",
+    "provVence": "2027-01-15",
+    "cliente": "CLI YOUTube",
+    "whatsapp": "",
+    "cliCompra": "2026-11-25",
+    "cliVence": "2026-12-25",
+    "notas": ""
+  },
+  {
+    "id": "acc_71",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "fdlies3+muji4f@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-14",
+    "provVence": "2027-01-13",
+    "cliente": "",
+    "whatsapp": "",
+    "cliCompra": "2026-12-15",
+    "cliVence": "2027-01-14",
+    "notas": ""
+  },
+  {
+    "id": "acc_72",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "hildegardcavalier+h2njk4@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-01",
+    "provVence": "2026-12-31",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-25",
+    "cliVence": "2026-12-25",
+    "notas": ""
+  },
+  {
+    "id": "acc_73",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "abweissbeck1+jasuensma@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-07",
+    "provVence": "2027-01-06",
+    "cliente": "",
+    "whatsapp": "",
+    "cliCompra": "2026-12-09",
+    "cliVence": "2027-01-08",
+    "notas": ""
+  },
+  {
+    "id": "acc_74",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "fabriziowang69047@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-07",
+    "provVence": "2027-01-06",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-11-19",
+    "cliVence": "2026-12-19",
+    "notas": ""
+  },
+  {
+    "id": "acc_75",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "georgegriffin93440@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-11",
+    "provVence": "2027-01-10",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-13",
+    "cliVence": "2027-01-12",
+    "notas": ""
+  },
+  {
+    "id": "acc_76",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "demetrionieto930053@hotmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-11",
+    "provVence": "2027-01-10",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-12",
+    "cliVence": "2027-01-11",
+    "notas": ""
+  },
+  {
+    "id": "acc_77",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "fmony104038@outlook.co.id",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-13",
+    "provVence": "2027-01-12",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-16",
+    "cliVence": "2027-01-15",
+    "notas": ""
+  },
+  {
+    "id": "acc_78",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "jxphilipp23@outlook.sk",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-13",
+    "provVence": "2027-01-12",
+    "cliente": "",
+    "whatsapp": "",
+    "cliCompra": "2026-12-17",
+    "cliVence": "2027-01-16",
+    "notas": ""
+  },
+  {
+    "id": "acc_79",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "ahernandez29374@outlook.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-15",
+    "provVence": "2027-01-14",
+    "cliente": "b y w",
+    "whatsapp": "",
+    "cliCompra": "2026-12-15",
+    "cliVence": "2027-01-14",
+    "notas": ""
+  },
+  {
+    "id": "acc_80",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "doflehr14@outlook.pt",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-17",
+    "provVence": "2026-12-17",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-18",
+    "cliVence": "2026-12-18",
+    "notas": ""
+  },
+  {
+    "id": "acc_81",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "YouTube",
+    "correo": "iwkugler22@outlook.de",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-19",
+    "provVence": "2026-12-19",
+    "cliente": "Cli youtube",
+    "whatsapp": "",
+    "cliCompra": "2026-11-22",
+    "cliVence": "2026-12-22",
+    "notas": ""
+  },
+  {
+    "id": "acc_82",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "imonivanrao414322@outlook.com.tr",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-19",
+    "provVence": "2026-12-19",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-20",
+    "cliVence": "2026-12-20",
+    "notas": ""
+  },
+  {
+    "id": "acc_83",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "jasoms0@outlook.es",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-11-20",
+    "provVence": "2026-12-20",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-11-20",
+    "cliVence": "2026-12-20",
+    "notas": ""
+  },
+  {
+    "id": "acc_84",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "dhcoumeig7@outlook.de",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-05",
+    "provVence": "2027-01-04",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-05",
+    "cliVence": "2027-01-04",
+    "notas": ""
+  },
+  {
+    "id": "acc_85",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "fwwelsh22@outlook.com.tr",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-05",
+    "provVence": "2027-01-04",
+    "cliente": "SERGIO",
+    "whatsapp": "",
+    "cliCompra": "2026-12-05",
+    "cliVence": "2027-01-04",
+    "notas": ""
+  },
+  {
+    "id": "acc_86",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "ccastro362918@outlook.lv",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-05",
+    "provVence": "2027-01-04",
+    "cliente": "MIA",
+    "whatsapp": "",
+    "cliCompra": "2026-12-05",
+    "cliVence": "2027-01-04",
+    "notas": ""
+  },
+  {
+    "id": "acc_87",
+    "hoja": "RENOVACIONES NET 28K",
+    "plataforma": "Netflix",
+    "correo": "avbauser21+nj2jmh4j@gmail.com",
+    "proveedor": "NET 28K",
+    "provCompra": "2026-12-05",
+    "provVence": "2027-01-04",
+    "cliente": "B Y W",
+    "whatsapp": "",
+    "cliCompra": "2026-12-06",
+    "cliVence": "2027-01-05",
+    "notas": ""
+  }
+];
+
+    const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbywkKZpRAwyKSK-n5NVyS--4MfoVj2Z8p5hJ6VvHd76xZ5_YrAdtVGrgcowHwJCEREDAw/exec'; // Pega aquí la URL de tu Google Apps Script Web App para sincronizar en vivo
+
+    async function syncFromCloud() {
+      if (!SHEET_API_URL) {
+        toast('Configura SHEET_API_URL en el HTML (guardado local activo)');
+        return;
+      }
+      try {
+        const res = await fetch(SHEET_API_URL);
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          accounts = rows.map((r, i) => ({
+            id: r.ID || ('acc_' + (i + 1)),
+            hoja: r.Hoja || 'Tabla de Cuentas',
+            plataforma: r.Plataforma || 'Netflix',
+            correo: r.Correo || '',
+            proveedor: r.Proveedor || '',
+            provCompra: r['Compra Prov.'] || '',
+            provVence: r['Vence Prov.'] || '',
+            cliente: r.Cliente || '',
+            whatsapp: r.WhatsApp || '',
+            cliCompra: r['Compra Cli.'] || '',
+            cliVence: r['Vence Cli.'] || '',
+            notas: r.Notas || ''
+          }));
+          saveData(false);
+          render();
+          toast('Sincronizado con Google Sheets');
+        }
+      } catch (e) {
+        toast('Error al sincronizar con la nube');
+      }
+    }
+
+    async function pushToCloud() {
+      if (!SHEET_API_URL) return;
+      try {
+        await fetch(SHEET_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accounts })
+        });
+      } catch (e) {}
+    }
+
+    const _origSaveData = saveData;
+    saveData = function(push = true) {
+      _origSaveData();
+      if (push) pushToCloud();
+    };
+
+    let accounts = loadData();
+    let selectedPlatform = 'TODAS';
+
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DATA));
+      return INITIAL_DATA.slice();
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.style.display = 'none', 2200);
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseISO(str) {
+      if (!str) return null;
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysISO(dateStr, days) {
+      const base = parseISO(dateStr) || parseISO(todayISO());
+      base.setDate(base.getDate() + days);
+      return formatISO(base);
+    }
+
+    function daysLeft(venceStr) {
+      if (!venceStr) return null;
+      const now = parseISO(todayISO());
+      const v = parseISO(venceStr);
+      return Math.round((v - now) / (1000 * 60 * 60 * 24));
+    }
+
+    function statusInfo(days) {
+      if (days === null) return { cls: 'badge-bad', label: 'Sin fecha', key: 'VENCIDA' };
+      if (days < 0) return { cls: 'badge-bad', label: `Vencida (${Math.abs(days)}d)`, key: 'VENCIDA' };
+      if (days === 0) return { cls: 'badge-bad', label: 'Vence HOY', key: 'HOY' };
+      if (days <= 5) return { cls: 'badge-warn', label: `Faltan ${days}d`, key: 'POR_VENCER' };
+      return { cls: 'badge-ok', label: `Faltan ${days}d`, key: 'AL_DIA' };
+    }
+
+    function minDaysOf(a) {
+      const p = daysLeft(a.provVence);
+      const c = daysLeft(a.cliVence);
+      if (p === null && c === null) return -9999;
+      if (p === null) return -9998; // falta fecha cliente/prov -> máxima urgencia
+      if (c === null) return -9998;
+      return Math.min(p, c);
+    }
+
+    function quickFilterStatus(statusVal) {
+      const sel = document.getElementById('statusFilter');
+      sel.value = statusVal;
+      render();
+    }
+
+    function platBadgeClass(plat) {
+      const p = (plat || '').toLowerCase();
+      if (p.includes('netflix')) return 'badge-netflix';
+      if (p.includes('disney')) return 'badge-disney';
+      if (p.includes('youtube')) return 'badge-youtube';
+      return 'badge-plat';
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function renderChips() {
+      const counts = {};
+      accounts.forEach(a => {
+        const p = (a.plataforma || 'Otra').trim();
+        counts[p] = (counts[p] || 0) + 1;
+      });
+      const plats = Object.keys(counts).sort((a, b) => {
+        if (a.toLowerCase() === 'netflix') return -1;
+        if (b.toLowerCase() === 'netflix') return 1;
+        return counts[b] - counts[a];
+      });
+
+      const row = document.getElementById('platformChips');
+      let html = `<button class="chip ${selectedPlatform === 'TODAS' ? 'active' : ''}" onclick="setPlatform('TODAS')">Todas <span class="count">${accounts.length}</span></button>`;
+      plats.forEach(p => {
+        const isNet = p.toLowerCase() === 'netflix';
+        const active = selectedPlatform === p ? 'active' : '';
+        html += `<button class="chip ${isNet ? 'netflix-chip' : ''} ${active}" onclick="setPlatform('${escapeHtml(p)}')">${escapeHtml(p)} <span class="count">${counts[p]}</span></button>`;
+      });
+      row.innerHTML = html;
+    }
+
+    function setPlatform(p) {
+      selectedPlatform = p;
+      render();
+    }
+
+    function getFilteredBase() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sheet = document.getElementById('sheetFilter').value;
+      return accounts.filter(a => {
+        if (selectedPlatform !== 'TODAS' && (a.plataforma || 'Otra').trim() !== selectedPlatform) return false;
+        if (sheet !== 'TODAS' && a.hoja !== sheet) return false;
+        if (q) {
+          const hay = `${a.plataforma} ${a.correo} ${a.proveedor} ${a.cliente} ${a.notas} ${a.hoja}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getFiltered() {
+      const status = document.getElementById('statusFilter').value;
+      const sortOrder = document.getElementById('sortOrder').value;
+
+      return getFilteredBase().filter(a => {
+        if (status === 'TODOS') return true;
+        const pKey = statusInfo(daysLeft(a.provVence)).key;
+        const cKey = statusInfo(daysLeft(a.cliVence)).key;
+        if (status === 'VENCIDA') return pKey === 'VENCIDA' || cKey === 'VENCIDA';
+        if (status === 'HOY') return pKey === 'HOY' || cKey === 'HOY';
+        if (status === 'POR_VENCER') return pKey === 'POR_VENCER' || cKey === 'POR_VENCER';
+        if (status === 'AL_DIA') return pKey === 'AL_DIA' && cKey === 'AL_DIA';
+        return true;
+      }).sort((a, b) => {
+        if (sortOrder === 'URGENCIA') {
+          return minDaysOf(a) - minDaysOf(b);
+        }
+        if (sortOrder === 'CLI_ASC') {
+          const da = daysLeft(a.cliVence);
+          const db = daysLeft(b.cliVence);
+          return (da === null ? -9999 : da) - (db === null ? -9999 : db);
+        }
+        if (sortOrder === 'PROV_ASC') {
+          const da = daysLeft(a.provVence);
+          const db = daysLeft(b.provVence);
+          return (da === null ? -9999 : da) - (db === null ? -9999 : db);
+        }
+        if (sortOrder === 'AZ') {
+          return (a.correo || '').localeCompare(b.correo || '');
+        }
+        return 0;
+      });
+    }
+
+    function renderStats() {
+      const base = getFilteredBase();
+      const currentStatus = document.getElementById('statusFilter').value;
+      let vencidas = 0, hoy = 0, porVencer = 0, alDia = 0;
+      base.forEach(a => {
+        const pKey = statusInfo(daysLeft(a.provVence)).key;
+        const cKey = statusInfo(daysLeft(a.cliVence)).key;
+        if (pKey === 'VENCIDA' || cKey === 'VENCIDA') vencidas++;
+        if (pKey === 'HOY' || cKey === 'HOY') hoy++;
+        if (pKey === 'POR_VENCER' || cKey === 'POR_VENCER') porVencer++;
+        if (pKey === 'AL_DIA' && cKey === 'AL_DIA') alDia++;
+      });
+
+      document.getElementById('stats').innerHTML = `
+        <div class="stat-card ${currentStatus === 'TODOS' ? 'stat-active' : ''}" onclick="quickFilterStatus('TODOS')">
+          <div class="stat-label">Total</div><div class="stat-value">${base.length}</div>
+        </div>
+        <div class="stat-card ${currentStatus === 'VENCIDA' ? 'stat-active' : ''}" onclick="quickFilterStatus('VENCIDA')">
+          <div class="stat-label">Vencidas</div><div class="stat-value stat-bad">${vencidas}</div>
+        </div>
+        <div class="stat-card ${currentStatus === 'HOY' ? 'stat-active' : ''}" onclick="quickFilterStatus('HOY')">
+          <div class="stat-label">Vencen HOY</div><div class="stat-value stat-bad">${hoy}</div>
+        </div>
+        <div class="stat-card ${currentStatus === 'POR_VENCER' ? 'stat-active' : ''}" onclick="quickFilterStatus('POR_VENCER')">
+          <div class="stat-label">Por vencer (1-5d)</div><div class="stat-value stat-warn">${porVencer}</div>
+        </div>
+        <div class="stat-card ${currentStatus === 'AL_DIA' ? 'stat-active' : ''}" onclick="quickFilterStatus('AL_DIA')">
+          <div class="stat-label">Al día (&gt;5d)</div><div class="stat-value stat-ok">${alDia}</div>
+        </div>
+      `;
+
+      document.getElementById('quickStatusBar').innerHTML = `
+        <button type="button" class="btn-status-pill pill-all ${currentStatus === 'TODOS' ? 'active' : ''}" onclick="quickFilterStatus('TODOS')">
+          Todas <span class="pill-count">${base.length}</span>
+        </button>
+        <button type="button" class="btn-status-pill pill-bad ${currentStatus === 'VENCIDA' ? 'active' : ''}" onclick="quickFilterStatus('VENCIDA')">
+          🔴 Ver vencidas <span class="pill-count">${vencidas}</span>
+        </button>
+        <button type="button" class="btn-status-pill pill-today ${currentStatus === 'HOY' ? 'active' : ''}" onclick="quickFilterStatus('HOY')">
+          ⏰ Vencen hoy <span class="pill-count">${hoy}</span>
+        </button>
+        <button type="button" class="btn-status-pill pill-warn ${currentStatus === 'POR_VENCER' ? 'active' : ''}" onclick="quickFilterStatus('POR_VENCER')">
+          ⚠️ Por vencer (1-5d) <span class="pill-count">${porVencer}</span>
+        </button>
+        <button type="button" class="btn-status-pill pill-ok ${currentStatus === 'AL_DIA' ? 'active' : ''}" onclick="quickFilterStatus('AL_DIA')">
+          ✅ Al día <span class="pill-count">${alDia}</span>
+        </button>
+      `;
+    }
+
+    function render() {
+      renderChips();
+      const list = getFiltered();
+      renderStats(list);
+
+      const tbody = document.getElementById('tableBody');
+      const cards = document.getElementById('cardsView');
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty">No hay cuentas con esos filtros.</td></tr>`;
+        cards.innerHTML = `<div class="panel empty">No hay cuentas con esos filtros.</div>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(a => {
+        const pDays = daysLeft(a.provVence);
+        const cDays = daysLeft(a.cliVence);
+        const pInfo = statusInfo(pDays);
+        const cInfo = statusInfo(cDays);
+        return `
+          <tr>
+            <td>
+              <span class="badge ${platBadgeClass(a.plataforma)}">${escapeHtml(a.plataforma)}</span>
+              <div class="subtext"><span class="badge badge-sheet">${escapeHtml(a.hoja)}</span></div>
+            </td>
+            <td>
+              <div class="email-cell">${escapeHtml(a.correo)}</div>
+              ${a.notas ? `<div class="subtext">Nota: ${escapeHtml(a.notas)}</div>` : ''}
+            </td>
+            <td>
+              <div><strong>${escapeHtml(a.proveedor || '—')}</strong></div>
+              <div class="subtext">Vence: <strong>${a.provVence || '—'}</strong></div>
+              <span class="badge ${pInfo.cls}">${pInfo.label}</span>
+            </td>
+            <td>
+              <div><strong>${escapeHtml(a.cliente || '—')}</strong></div>
+              <div class="subtext">Vence: <strong>${a.cliVence || '—'}</strong></div>
+              <span class="badge ${cInfo.cls}">${cInfo.label}</span>
+            </td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn btn-light btn-sm" onclick="copyText('${escapeHtml(a.correo)}')" title="Copiar correo">Copiar</button>
+                <button class="btn btn-light btn-sm" onclick="renewField('${a.id}','prov')" title="Renovar proveedor +30 días">+30d Prov</button>
+                <button class="btn btn-light btn-sm" onclick="renewField('${a.id}','cli')" title="Renovar cliente +30 días">+30d Cli</button>
+                <button class="btn btn-wa btn-sm" onclick="sendWhatsApp('${a.id}')">WhatsApp</button>
+                <button class="btn btn-primary btn-sm" onclick="openModal('${a.id}')">Editar</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteAccount('${a.id}')">Borrar</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      cards.innerHTML = list.map(a => {
+        const pInfo = statusInfo(daysLeft(a.provVence));
+        const cInfo = statusInfo(daysLeft(a.cliVence));
+        return `
+          <div class="account-card">
+            <div class="card-top">
+              <div>
+                <span class="badge ${platBadgeClass(a.plataforma)}">${escapeHtml(a.plataforma)}</span>
+                <span class="badge badge-sheet">${escapeHtml(a.hoja)}</span>
+                <div class="email-cell" style="margin-top:6px;">${escapeHtml(a.correo)}</div>
+                ${a.notas ? `<div class="subtext">Nota: ${escapeHtml(a.notas)}</div>` : ''}
+              </div>
+            </div>
+            <div class="card-grid">
+              <div>
+                <div class="subtext">PROVEEDOR</div>
+                <div><strong>${escapeHtml(a.proveedor || '—')}</strong></div>
+                <div class="subtext">Vence: ${a.provVence || '—'}</div>
+                <span class="badge ${pInfo.cls}" style="margin-top:3px;">${pInfo.label}</span>
+              </div>
+              <div>
+                <div class="subtext">CLIENTE</div>
+                <div><strong>${escapeHtml(a.cliente || '—')}</strong></div>
+                <div class="subtext">Vence: ${a.cliVence || '—'}</div>
+                <span class="badge ${cInfo.cls}" style="margin-top:3px;">${cInfo.label}</span>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-light btn-sm" onclick="copyText('${escapeHtml(a.correo)}')">Copiar</button>
+              <button class="btn btn-light btn-sm" onclick="renewField('${a.id}','prov')">+30d Prov</button>
+              <button class="btn btn-light btn-sm" onclick="renewField('${a.id}','cli')">+30d Cli</button>
+              <button class="btn btn-wa btn-sm" onclick="sendWhatsApp('${a.id}')">WhatsApp</button>
+              <button class="btn btn-primary btn-sm" onclick="openModal('${a.id}')">Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteAccount('${a.id}')">Borrar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => toast('Correo copiado')).catch(() => toast('No se pudo copiar'));
+    }
+
+    function renewField(id, who) {
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+      if (who === 'prov') {
+        const base = acc.provVence || todayISO();
+        acc.provCompra = todayISO();
+        acc.provVence = addDaysISO(base, 30);
+        toast(`Proveedor renovado al ${acc.provVence}`);
+      } else {
+        const base = acc.cliVence || todayISO();
+        acc.cliCompra = todayISO();
+        acc.cliVence = addDaysISO(base, 30);
+        toast(`Cliente renovado al ${acc.cliVence}`);
+      }
+      saveData();
+      render();
+    }
+
+    function sendWhatsApp(id) {
+      const a = accounts.find(x => x.id === id);
+      if (!a) return;
+      let phone = (a.whatsapp || '').replace(/\D/g, '');
+      if (phone.length === 10) phone = '57' + phone;
+      const msg = `Hola${a.cliente ? ' ' + a.cliente : ''}! 👋 Te recuerdo que tu cuenta de *${a.plataforma}* (${a.correo}) vence el *${a.cliVence || 'por definir'}*. ¿Deseas renovarla por 30 días más?`;
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    }
+
+    function openModal(id) {
+      const backdrop = document.getElementById('modalBackdrop');
+      document.getElementById('accountForm').reset();
+      if (id) {
+        const a = accounts.find(x => x.id === id);
+        if (!a) return;
+        document.getElementById('modalTitle').textContent = 'Editar Cuenta';
+        document.getElementById('editId').value = a.id;
+        document.getElementById('fPlataforma').value = a.plataforma || '';
+        document.getElementById('fHoja').value = a.hoja || 'Tabla de Cuentas';
+        document.getElementById('fCorreo').value = a.correo || '';
+        document.getElementById('fProveedor').value = a.proveedor || '';
+        document.getElementById('fProvCompra').value = a.provCompra || '';
+        document.getElementById('fProvVence').value = a.provVence || '';
+        document.getElementById('fCliente').value = a.cliente || '';
+        document.getElementById('fWhatsapp').value = a.whatsapp || '';
+        document.getElementById('fCliCompra').value = a.cliCompra || '';
+        document.getElementById('fCliVence').value = a.cliVence || '';
+        document.getElementById('fNotas').value = a.notas || '';
+      } else {
+        document.getElementById('modalTitle').textContent = 'Nueva Cuenta';
+        document.getElementById('editId').value = '';
+        const t = todayISO();
+        document.getElementById('fPlataforma').value = selectedPlatform !== 'TODAS' ? selectedPlatform : 'Netflix';
+        document.getElementById('fProvCompra').value = t;
+        document.getElementById('fProvVence').value = addDaysISO(t, 30);
+        document.getElementById('fCliCompra').value = t;
+        document.getElementById('fCliVence').value = addDaysISO(t, 30);
+      }
+      backdrop.classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function autoCalcVence(who) {
+      if (who === 'prov') {
+        const c = document.getElementById('fProvCompra').value;
+        if (c) document.getElementById('fProvVence').value = addDaysISO(c, 30);
+      } else {
+        const c = document.getElementById('fCliCompra').value;
+        if (c) document.getElementById('fCliVence').value = addDaysISO(c, 30);
+      }
+    }
+
+    function addDaysToField(fieldId, days) {
+      const el = document.getElementById(fieldId);
+      el.value = addDaysISO(el.value || todayISO(), days);
+    }
+
+    function saveAccount(e) {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const obj = {
+        id: id || ('acc_' + Date.now()),
+        plataforma: document.getElementById('fPlataforma').value.trim() || 'Netflix',
+        hoja: document.getElementById('fHoja').value,
+        correo: document.getElementById('fCorreo').value.trim(),
+        proveedor: document.getElementById('fProveedor').value.trim(),
+        provCompra: document.getElementById('fProvCompra').value,
+        provVence: document.getElementById('fProvVence').value,
+        cliente: document.getElementById('fCliente').value.trim(),
+        whatsapp: document.getElementById('fWhatsapp').value.trim(),
+        cliCompra: document.getElementById('fCliCompra').value,
+        cliVence: document.getElementById('fCliVence').value,
+        notas: document.getElementById('fNotas').value.trim()
+      };
+      if (id) {
+        const idx = accounts.findIndex(x => x.id === id);
+        if (idx !== -1) accounts[idx] = obj;
+        toast('Cuenta actualizada');
+      } else {
+        accounts.unshift(obj);
+        toast('Cuenta agregada');
+      }
+      saveData();
+      closeModal();
+      render();
+    }
+
+    function deleteAccount(id) {
+      if (!confirm('¿Segura que deseas borrar esta cuenta?')) return;
+      accounts = accounts.filter(x => x.id !== id);
+      saveData();
+      render();
+      toast('Cuenta eliminada');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(accounts, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cuentas_streaming_${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data)) {
+            accounts = data;
+            saveData();
+            render();
+            toast(`Importadas ${data.length} cuentas`);
+          } else {
+            alert('El archivo JSON no tiene el formato correcto.');
+          }
+        } catch (err) {
+          alert('Error al leer el archivo JSON.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function exportCSV() {
+      const headers = ['HOJA','PLATAFORMA','CORREO','PROVEEDOR','PROV_COMPRA','PROV_VENCE','CLIENTE','WHATSAPP','CLI_COMPRA','CLI_VENCE','NOTAS'];
+      const rows = accounts.map(a => [
+        a.hoja, a.plataforma, a.correo, a.proveedor, a.provCompra, a.provVence,
+        a.cliente, a.whatsapp, a.cliCompra, a.cliVence, a.notas
+      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cuentas_streaming_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('modalBackdrop').addEventListener('click', e => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    render();
+  </script>
+</body>
+</html>
